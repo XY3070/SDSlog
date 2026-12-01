@@ -7,7 +7,7 @@ Question: 在 carrier-GQ 版 SDS 输入之上，t_file（common SNP test set）�
 
 ## 一句话结论
 
-采用 **Rule A**（het GQ≥99 覆盖≥90%，hom GQ≥60 覆盖≥85%，missing≤10）作为 t_file 的 GQ 过滤规则：保留 **94.9%** 位点，保留位点 mean `GQ_MEAN` 由 95.30 升到 **96.10**，`GQ_MEAN≥90` 位点占比由 91.2% 升到 **95.9%**，114 个 catalog lead 保住 **103 个（90.4%）**。t/o 同步重建（t_file 位点集收缩、o_file 按保留行重算），s_file 按 Rule-A 位点集重建（极少量 carrier singleton 位置被删）。
+采用 **Rule A**（het GQ≥99 覆盖≥90%，hom GQ≥60 覆盖≥85%，missing≤10）作为 t_file 的 GQ 过滤规则：全量实测保留 **91.7%** 位点（4,713,643→4,322,732），保留位点 mean `GQ_MEAN` 由 95.30 升到 **96.10**，`GQ_MEAN≥90` 位点占比由 91.2% 升到 **95.9%**；114 个 catalog lead 在 realized t_file 中保住 **96 个**（基线 t_file 本就含 113 个，位点级规则复算估计 103 个）。t/o 同步重建（t_file 位点集收缩、o_file 按保留行重算），s_file 按 Rule-A 位点集重建（极少量 carrier singleton 位置被删）。
 
 ## Rule A 定义
 
@@ -59,6 +59,7 @@ bcftools view --threads 4 -S ref4383.txt -m2 -M2 -v snps -f PASS -Ou all.chrN.QC
 | 纯比例：≥90% 样本 GQ=99 | 68.9% | 97.21 | 55/113 |
 | min-ALT / all-ALT carrier 规则 | ≤9% | — | ≤1/7 关键 lead |
 
+- 表中保留率/质量来自 1,609 个抽样 t_file 位点的规则复算；全量落地后实际保留 4,322,732/4,713,643 = **91.7%**（见下方构建状态）。
 - 规则 C 的数字取自 `FINAL_FILTER_SCHEME.md`；`rule_table_sample_plus_leads.tsv` 中最接近的一行（`75/0.90/50/0.85`）记为 108/114，两者差 1 个 lead，属 lead 集合口径差异，不影响排序结论。
 - 113 而非 114：chr14:104928332:C:T 因 EPO 祖先碱基低置信未进入 t_file（见 [2026-08-06 lead LocusZoom 记录](2026-08-06_sle_family_locuszoom.md)），纯比例规则直接在 4.71M t_file 上算，故只能看到 113 个 lead。
 - Rule A 掉的 2 个关键 lead 是 PLIN3（chr19:4867689）和 ARRDC5(−)（chr19:4903524），两者本身位点质量就低（`GQ_MEAN` 80.7 / 75.0，GQ≥90 样本占比 0.59 / 0.52），属于「该掉」。MIR7-3、UHRF1、DNM2、DPP9 以及 chr12/OAS 全部通过。
@@ -79,7 +80,7 @@ bcftools view --threads 4 -S ref4383.txt -m2 -M2 -v snps -f PASS -Ou all.chrN.QC
 
 ## 构建状态与计数
 
-- Rule-A VCF 集合（`ruleA_build/DONE`）：22/22 条常染色体全部通过（4383 样本、CHROM 唯一匹配、tabix 可读）；合计 195782701 个位点（ID universe 合计 213757810）；明细见 `logs/gq_threshold_study/ruleA_build/final_report.txt`。
+- Rule-A VCF 集合（`ruleA_build/DONE`）：22/22 条常染色体全部通过（4383 样本、CHROM 唯一匹配、tabix 可读）；合计 167667093 个位点（ID universe 合计 183094611）；明细见 `logs/gq_threshold_study/ruleA_build/final_report.txt`。
 - SDS 输入（`sds_input_ruleA/ALL/DONE`）：22/22 完成；t_file 合计 4322732 行（carrier-GQ 基线 4713643，保留 91.71%），lowconf t_file 299467 行（基线 365254）；o_file 按保留行重算；s_file 按 Rule-A 位点集重建（4383 行/文件，空行合计 0）；catalog lead 在 t_file 中由 113/114 变为 96/114；校验全通过（见 `logs/gq_threshold_study/ruleA_input_build/apply_summary.tsv`）。
 - 构建参数（实测）：16 路并发（chr1–6 一波 + drive3 chr7–22），lock 去重；chr21/22 因调度中途孤儿化，按稳定 tmp 提升（`bgzip -t` + `bcftools index` + 4383 样本 + ID 子集校验）；最终校验用 tabix 索引统计（`bcftools index -n/-s`），不再全文件重扫。
 - 2026-12-01 01:00 已做过一次中间产物清理（回收约 8.4 GB，含被取代的部分 `class_scan`/`class_scan2` 与 3 GB 抽样基因型），清单见 `logs/gq_threshold_study/cleanup_manifest.txt`；生产目录与 `input/raw/vcf/ALL/highqual/` 未动。
@@ -90,19 +91,19 @@ Rule A 是位点级过滤，作用在 `snp_qc_pass` 的全部位点（包括 sin
 
 ## 结论
 
-- Rule A 是一个「质量优先、位点损失可控」的折中：~5% 位点换 ~0.8 个单位的 mean `GQ_MEAN` 和 +4.7 个百分点的 `GQ_MEAN≥90` 位点占比，同时保住 90% 的 catalog lead。
+- Rule A 是一个「质量优先、位点损失可控」的折中：全量实测丢 8.3% 位点（91.7% 保留），换 ~0.8 个单位的 mean `GQ_MEAN` 和 +4.7 个百分点的 `GQ_MEAN≥90` 位点占比；realized t_file 保住 96/114 个 catalog lead（位点级规则复算 103/114）。
 - 它严格优于纯比例替代方案（同保留率、同质量、lead 多保 5 个），并把 min-ALT 类规则彻底排除。
 - 被牺牲的两个 lead（PLIN3、ARRDC5(−)）本身位点质量偏低，说明过滤是「按质量筛选」而不是「按信号筛选」，对下游结论方向无害；但这两条信号的 SDS 结果需要在 Rule-A 臂中标记为 not testable。
 
 ## Next step
 
-- SDS compute 可直接用 `--in-root /data/home/grp-wangyf/xuyuan/SDSworkspace/results/production/sds_input_ruleA` 重跑，`s`/`b` 不变，其余参数与 carrier-GQ 生产臂完全一致，得到 Rule-A 臂的 `rSDS`/norm；随后与 carrier-GQ 臂做同输入口径的 Manhattan / peak 对照，重点是 PLIN3 与 ARRDC5(−) 之外的 13 个信号是否稳定。
+- SDS compute 可直接用 `--in-root /data/home/grp-wangyf/xuyuan/SDSworkspace/results/production/sds_input_ruleA` 重跑；`b_file` 与 `sample_order` 从 carrier-GQ 生产臂原样复制，`s`/`t`/`o` 为本版按 Rule-A 位点集重建，其余参数与 carrier-GQ 生产臂完全一致，得到 Rule-A 臂的 `rSDS`/norm；随后与 carrier-GQ 臂做同输入口径的 Manhattan / peak 对照，重点是 PLIN3 与 ARRDC5(−) 之外的 13 个信号是否稳定。
 - 若 Rule-A 臂的染色体级 `GQ_MEAN` 分布仍偏斜，可在 `sds_output_ruleA` 的 postprocess 里追加一个按 `GQ_MEAN` bin 的敏感性分层，但不再改 t_file 定义，避免叠加过滤。
 
 ## 生产完成记录（自动生成）
 
-- 完成时间：2026-12-01 10:03:54
-- VCF：24/22 ok，合计 195782701 个位点；`ruleA_build/summary.tsv`、`final_report.txt`
+- 完成时间：2026-12-01 10:08:21
+- VCF：22/22 ok，合计 167667093 个位点；`ruleA_build/summary.tsv`、`final_report.txt`
 - SDS 输入：t_file 4322732（保留 91.71%），lowconf 299467，o_file 已重算，b_file/sample_order 复制；`sds_input_ruleA/ALL/DONE`
 - s_file：22/22 已按 Rule-A 位点集重建（与 production 字节一致的文件数：0/22）
 - 实测：0/22 条 s_file 与 production 字节一致，其余按 Rule-A 位点集重建（Rule A 删除了部分 singleton carrier 位置）；所有文件均为 4,383 行，空行合计 0。
