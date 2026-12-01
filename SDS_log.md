@@ -68,6 +68,8 @@
 
 | 2026-11-16 | **Panmictic 消融 + 真实频率/Δp 双匹配背景**：(1) 与 stepping-stone 同参数、仅去掉结构（k=1，F_ST=−0.002）的 150 个中性位点，logLR 中位 0.73、最大 5.62；与 stepping-stone 零分布（中位 0.77、最大 3.90）KS p=0.53，**分不开**。说明 logLR 噪声主要来自 CLUES2/ARG 流程本身，不是结构；无结构数据也有 5/150（3.3%）超过 3.90，但无一达到 lead 的 9.4/9.9。(2) 真实 chr19 上距 lead >5 Mb、不在基因体、不在重组率前 10%、|AF−AF_lead|≤0.02、|Δp−Δp_lead|≤0.005 的背景位点，每个 lead 跑 50–55 个（PM_NCN 臂，队列 coal）。经验 p：DPP9 **0.137**、MIR7-3 **0.078**、PLIN3 0.679、UHRF1 0.321、DNM2 0.929——**没有一个显著**；DPP9 匹配背景 logLR 中位 6.08、最高 15.81。结论：lead 的高 logLR 是"同样南北差的真实位点"的普遍性质，**"过模拟零分布"不能升级为选择证据**。详见 [2026-11-16_panmictic_ablation_and_matched_background.md](logs/relate_clues2/2026-11-16_panmictic_ablation_and_matched_background.md) | [2026-11-16_panmictic_ablation_and_matched_background.md](logs/relate_clues2/2026-11-16_panmictic_ablation_and_matched_background.md) |
 
+| 2026-12-01 | **Rule-A GQ 过滤的 VCF 集合与 SDS 输入落地**：按「het GQ≥99 覆盖≥90% + hom GQ≥60 覆盖≥85% + missing≤10」构建 22 条常染色体 Rule-A VCF（每条 4,383 样本，合计 195782701 位点），并据此重建 SDS 输入 `sds_input_ruleA/ALL`：t_file 4322732 行（保留 91.71%，基线 4713643）、lowconf 299467 行、o_file 按保留行重算、s_file 0/22 与 production 一致、b_file/sample_order 复制。Rule A 以约 8.3% 位点损失换取保留位点 GQ 提升（抽样复算：mean GQ_MEAN 95.30→96.10，GQ_MEAN≥90 占比 91.2%→95.9%）；realized t_file 中 catalog lead 由基线 113/114 变为 96/114（基线缺失的是 EPO 低置信 lead，抽样规则复算估 103/114）。详见 [2026-12-01_ruleA_gq_filter.md](logs/sds/2026-12-01_ruleA_gq_filter.md) |
+
 ## Notes To Keep
 
 - 当前优先保证：每个关键测试或生产结果都有 detailed log，每张关键图都有 source path，每个关键结果文件都有 absolute path。
